@@ -28,6 +28,8 @@ venv/
 env/
 ENV/
 .venv
+.conda/
+.local/
 
 # IDEs
 .vscode/
@@ -52,6 +54,17 @@ src/input_devices/wuji_glove/config/wuji_glove.yaml
 src/input_devices/openvr_input/config/openvr_input.yaml
 src/input_devices/pico_input/config/pico_input.yaml
 src/camera/config/camera_config.yaml
+
+# Local agent settings and runtime output
+.kimi-code/
+MUJOCO_LOG.TXT
+episodes/
+recordings/
+episode_*/
+*.mcal
+
+# Machine-local Object tracker assignments
+MuJoCo-Marvin/config/pico_input.yaml
 
 # Temporary files
 *.tmp

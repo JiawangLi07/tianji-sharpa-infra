@@ -81,7 +81,11 @@ class XRoboToolkitClient:
 
     def close(self):
         """Close connection"""
-        self._connected = False
+        try:
+            if self._connected and _USE_PYBIND:
+                xrt.close()
+        finally:
+            self._connected = False
         logger.info("Connection closed")
 
     def is_connected(self) -> bool:
@@ -242,10 +246,14 @@ _client: Optional[XRoboToolkitClient] = None
 def init(host: str = "127.0.0.1", port: int = 60061) -> bool:
     """Initialize SDK"""
     global _client
-    if _client is not None:
+    if _client is not None and _client.is_connected():
         return True
-    _client = XRoboToolkitClient(host, port)
-    return _client.init()
+    client = XRoboToolkitClient(host, port)
+    if not client.init():
+        _client = None
+        return False
+    _client = client
+    return True
 
 
 def close():

@@ -1,4 +1,9 @@
-
 [submodule "src/wujihandros2"]
 	path = src/wujihandros2
 	url = https://github.com/wuji-technology/wujihandros2.git
+[submodule "XRoboToolkit-Teleop-Sample-Python"]
+	path = XRoboToolkit-Teleop-Sample-Python
+	url = https://github.com/XR-Robotics/XRoboToolkit-Teleop-Sample-Python.git
+[submodule "src/wuji-retargeting"]
+	path = src/wuji-retargeting
+	url = https://github.com/wuji-technology/wuji-retargeting.git

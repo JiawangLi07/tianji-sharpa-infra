@@ -9,7 +9,7 @@
 #   init_pos = config.init_pos['left']
 #
 # Configuration sources:
-#   - INIT_JOINTS: Manually calibrated initial joint angles (arms-extended pose)
+#   - INIT_JOINTS: Shared default for unified simulation and Tianji hardware
 #   - INIT_POS/ROT: Computed via FK(INIT_JOINTS)
 #   - WORLD_TO_CHEST_QUAT: Rotation of ±90 degrees around X axis (experimentally verified)
 # =============================================================================
@@ -23,36 +23,54 @@ kine_config_file: "ccs_m6.MvKDCfg"
 # =============================================================================
 # Initial joint angles (degrees)
 # =============================================================================
-# Arms-extended pose, serves as the computation basis for all end-effector pose parameters
+# Joint1..Joint7, degrees. Unified sim/robot/both all read these values.
+# Unified model: Marvin/marvin_dual_arm/urdf/marvin_dual_arm.urdf.
+# Selected by the offline teleop workspace study; see docs/teleop-home-pose.md.
 init_joints:
-  left:  [55.0, -65.0, -70.0, -60.0, 60.0, 0.0, 0.0]
-  right: [-55.0, -65.0, 70.0, -60.0, -60.0, 0.0, 0.0]
+  left:  [-94.16, 70.01, 106.42, -97.91, -20.45, 5.88, 18.17]
+  right: [94.16, 70.01, -106.42, -97.91, 20.45, 5.88, -18.17]
+
+# Retain the earlier requested posture for reproducible A/B comparisons.
+home_profiles:
+  elbows_90:
+    left:  [-90.0, 90.0, 90.0, -90.0, 0.0, 0.0, 0.0]
+    right: [90.0, 90.0, -90.0, -90.0, 0.0, 0.0, 0.0]
+
+# Fixed TCP -> Wuji palm-link mounting for the accepted visual model.
+# Quaternion order is MuJoCo [w,x,y,z]. Do not recompute from init_joints:
+# changing the arm home must move the mounted hand, not silently remount it.
+# Real installation orientation still needs physical confirmation.
+hand_mount_quat_wxyz:
+  left: [-0.018037064599503157, -0.03877759776802879, 0.015161084848248945, 0.9989700214311731]
+  right: [0.018048128629735483, -0.03877409541188934, -0.015160591413682431, 0.9989699650369582]
 
 # =============================================================================
 # Initial end-effector pose (Chest coordinate system)
 # =============================================================================
-# Computed via FK(init_joints), verified using verify_fk_values.py
+# Legacy ROS/vendor-IK poses, recomputed offline with Marvin_Kine.fk from
+# ccs_m6.MvKDCfg for init_joints. Unified teleop computes its reference FK
+# directly from the new URDF and does not use these cached Cartesian values.
 
 # End-effector position [x, y, z] meters
 init_pos:
-  left:  [0.5733, 0.2237, 0.2762]
-  right: [0.5733, -0.2237, 0.2762]
+  left:  [0.4322906916, 0.2540901533, 0.1758799399]
+  right: [0.4322906916, -0.2540901532, 0.1758799400]
 
 # End-effector orientation - rotation matrix (3x3, row-major)
 init_rot:
   left:
-    - [-0.0573, -0.0055, 0.9983]
-    - [0.0250, 0.9997, 0.0070]
-    - [-0.9980, 0.0254, -0.0571]
+    - [0.000000113, 0.000035628, 0.9999999993]
+    - [-0.9999999999, 0.0000044922, 0.0000001128]
+    - [-0.0000044922, -0.9999999994, 0.000035628]
   right:
-    - [-0.0573, 0.0055, 0.9983]
-    - [-0.0250, 0.9997, -0.0070]
-    - [-0.9980, -0.0254, -0.0571]
+    - [0.0000001127, -0.000035628, 0.9999999993]
+    - [1.0, 0.0000044922, -0.0000001125]
+    - [-0.0000044922, 0.9999999993, 0.000035628]
 
 # End-effector orientation - quaternion [qx, qy, qz, qw] (converted from rotation matrix)
 init_quat:
-  left:  [0.0067, 0.7270, 0.0111, 0.6865]
-  right: [-0.0067, 0.7270, -0.0111, 0.6865]
+  left:  [-0.4999899981, 0.4999921878, -0.5000077556, 0.5000100582]
+  right: [0.4999899980, 0.4999921878, 0.5000077557, 0.5000100581]
 
 # =============================================================================
 # World -> Chest Coordinate Transform
@@ -115,7 +133,7 @@ zsp_type: 1
 #   - Left arm GRV=[0,+9.81,0] (gravity=+Y), zsp_para Y is negative
 #   - Right arm GRV=[0,-9.81,0] (gravity=-Y), zsp_para Y is positive
 #
-# Empirically optimal values (diagnose_zsp_para.py grid search, FK->IK closed-loop error < 0.55 deg):
+# Legacy ROS reference directions; unified IK uses the tracker in wrist null space.
 default_zsp_para:
   left:  [0, -0.5, -0.3, 0, 0, 0]
   right: [0, 0.5, -0.3, 0, 0, 0]

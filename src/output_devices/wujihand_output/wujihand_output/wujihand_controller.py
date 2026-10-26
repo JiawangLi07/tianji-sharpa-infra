@@ -50,6 +50,7 @@ class WujiHandController:
         enable_ik: bool = True,
         logger=None,
         node=None,
+        connect_output: bool = True,
     ):
         """
         Initialize a single-hand controller.
@@ -69,6 +70,7 @@ class WujiHandController:
             enable_ik: enable IK control.
             logger: external logger.
             node: ROS2 node instance.
+            connect_output: False runs the retargeter without hardware command topics.
         """
         if logger is not None:
             self.logger = logger
@@ -100,8 +102,9 @@ class WujiHandController:
         elif enable_ik and not RETARGETER_AVAILABLE:
             self.logger.warning("wuji_retargeting not installed; IK control unavailable")
 
-        self._init_hand()
-        self.logger.info(f"{side}-hand controller initialized (wujihandros2)")
+        if connect_output:
+            self._init_hand()
+        self.logger.info(f"{side}-hand controller initialized (output={'wujihandros2' if connect_output else 'retarget only'})")
 
     def _resolve_retarget_config(self) -> Optional[str]:
         """Resolve retarget_{input_source}_{side}.yaml from override dir or package share."""

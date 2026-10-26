@@ -95,10 +95,17 @@ class WujiHandControllerNode(Node):
 
     def __init__(self, side: str, hand_name: str, cfg: dict,
                  glove_config_path: Optional[str] = None,
-                 retarget_config_dir: Optional[str] = None):
+                 retarget_config_dir: Optional[str] = None,
+                 targets_only: bool = False):
         super().__init__(f"wujihand_controller_{side}")
 
         self._side = side
+        self._targets_only = targets_only
+        self._target_pub = None
+        if targets_only:
+            from sensor_msgs.msg import JointState
+            self._target_message = JointState
+            self._target_pub = self.create_publisher(JointState, f"/teleop/{side}_hand/joint_targets", get_default_qos())
         self._logger_adapter = ROS2LoggerAdapter(self.get_logger())
         self._input_source = cfg.get("input_source", "wuji_glove")
         # _latest_keypoints is written by ROS subscription callbacks and
@@ -130,6 +137,7 @@ class WujiHandControllerNode(Node):
             node=self,
             logger=self._logger_adapter,
             retarget_config_dir=retarget_config_dir,
+            connect_output=not targets_only,
         )
         self.get_logger().info("Controller initialized")
 
@@ -156,7 +164,8 @@ class WujiHandControllerNode(Node):
 
         self.get_logger().info(
             f"Ready: side={side}, source={self._input_source}, "
-            f"rate={self._control_rate_hz:.1f}Hz -> /{hand_name}/joint_commands"
+            f"rate={self._control_rate_hz:.1f}Hz -> " +
+            (f"/teleop/{side}_hand/joint_targets" if targets_only else f"/{hand_name}/joint_commands")
         )
 
     # ==================== input_source=wuji_glove ====================
@@ -273,7 +282,7 @@ class WujiHandControllerNode(Node):
         kp = _extract_wuji_glove_keypoints(skeleton)
         if kp is None:
             return
-        self.controller.set_keypoints(kp)
+        self._output_keypoints(kp)
 
     # ==================== input_source=manus ====================
 
@@ -300,9 +309,26 @@ class WujiHandControllerNode(Node):
             self._latest_keypoints = None  # consume-once
         if kp is None:
             return
-        self.controller.set_keypoints(kp)
+        self._output_keypoints(kp)
 
     # ==================== shared ====================
+
+    def _output_keypoints(self, keypoints):
+        if not self._targets_only:
+            self.controller.set_keypoints(keypoints)
+            return
+        angles = self.controller.retarget(keypoints)
+        if angles is None:
+            return
+        angles = np.asarray(angles, dtype=float).reshape(-1)
+        if angles.shape != (20,) or not np.isfinite(angles).all():
+            self.get_logger().error("Retarget output must contain 20 finite radians")
+            return
+        msg = self._target_message()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.name = [f"{self._side}_finger{f}_joint{j}" for f in range(1,6) for j in range(1,5)]
+        msg.position = angles.tolist()
+        self._target_pub.publish(msg)
 
     def _teleop_loop(self) -> None:
         if self._input_source == "wuji_glove":
@@ -330,6 +356,8 @@ def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
                         help="which hand to drive")
     parser.add_argument("--hand-name", help="wujihandros2 driver namespace")
     parser.add_argument("-c", "--config", help="wujihand_ik.yaml path")
+    parser.add_argument("--targets-only", action="store_true",
+                        help="Publish retargeted goals to /teleop; create no hardware command publisher")
     parser.add_argument(
         "--glove-config",
         help="wuji_glove.yaml path (used when input_source=wuji_glove; "
@@ -367,6 +395,7 @@ def main(argv: Optional[list[str]] = None):
         side=side, hand_name=hand_name, cfg=cfg,
         glove_config_path=args.glove_config,
         retarget_config_dir=args.retarget_config_dir,
+        targets_only=args.targets_only,
     )
 
     try:

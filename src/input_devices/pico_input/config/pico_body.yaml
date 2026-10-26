@@ -1,0 +1,21 @@
+# Full Body settings are independent of Object-mode serials and calibration.
+raw_up_axis: [0.0, 1.0, 0.0]
+reference_frame: torso_yaw
+orientation_joint: wrist
+scale: 1.0
+yaw_filter_seconds: 0.12
+freshness_seconds: 0.25
+prediction_seconds: 0.25
+max_joint_speed_deg_s: 60.0
+reset_speed_deg_s: 30.0
+control_hz: 90.0
+max_dt_seconds: 0.04
+position_jump_m: 0.08
+max_hand_speed_m_s: 3.0
+rotation_jump_degrees: 35.0
+max_hand_angular_speed_deg_s: 720.0
+bone_length_change_fraction: 0.25
+max_body_yaw_step_deg: 40.0
+# Explicit source status required for real arms. The current APK may omit it.
+# UNKNOWN may be visualized in sim, but is not promoted to TRACKING.
+hardware_requires_explicit_quality: true

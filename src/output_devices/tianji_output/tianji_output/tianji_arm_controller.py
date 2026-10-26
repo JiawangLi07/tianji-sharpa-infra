@@ -498,8 +498,13 @@ class TianjiArmController:
         Returns:
             bool: Whether successful
         """
-        INIT_JOINTS_LEFT = [56.9, -63.0, -46.8, -87.8, 143.2, -4.1, -45.6]
-        INIT_JOINTS_RIGHT = [-50.9, -70.5, 42.6, -80.3, -140.1, -5.5, 38.9]
+        import yaml
+        home_path = os.path.join(get_package_share_directory('tianji_output'),
+                                 'config', 'tianji_chest.yaml')
+        with open(home_path, encoding='utf-8') as handle:
+            init_joints = yaml.safe_load(handle)['init_joints']
+        INIT_JOINTS_LEFT = list(init_joints['left'])
+        INIT_JOINTS_RIGHT = list(init_joints['right'])
 
         self.logger.debug(f"Moving both arms to initial pose({duration}s compliant trajectory)...")
 

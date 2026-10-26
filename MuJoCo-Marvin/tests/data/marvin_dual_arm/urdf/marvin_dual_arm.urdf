@@ -1,0 +1,182 @@
+<?xml version="1.0"?>
+<!-- Minimal synthetic dual-arm model with the same naming convention and
+     topology as the vendor marvin_dual_arm URDF. Used by the test suite
+     when the real CAD is not installed (see assets/README.md). No meshes;
+     segment directions were selected by a conditioning sweep so the shared
+     home posture is well posed (elbow bent, TCP 0.41 m from the shoulder).
+     Joint limits are URDF SI units (radians) mirroring tianji_backend
+     defaults. Geometry is NOT the vendor CAD: tests that assert real-arm
+     posture/mesh facts are skipped when this model is in use. -->
+<robot name="marvin_dual_arm">
+  <link name="world"/>
+  <link name="base_stand">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="20.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="stand_joint" type="fixed"><parent link="world"/><child link="base_stand"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/></joint>
+  <link name="dual_arm_mount">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="10.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="mount_joint" type="fixed"><parent link="base_stand"/><child link="dual_arm_mount"/>
+    <origin xyz="0 0 0.70" rpy="0 0 0"/></joint>
+  <joint name="left_base_joint" type="fixed"><parent link="dual_arm_mount"/><child link="Base_L"/>
+    <origin xyz="0 0.15 0.10" rpy="0 0 0"/></joint>
+  <link name="Base_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="2.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint1_L" type="revolute">
+    <parent link="Base_L"/><child link="Link1_L"/>
+    <origin xyz="0 0 0.05" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.106686" upper="3.106686" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link1_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint2_L" type="revolute">
+    <parent link="Link1_L"/><child link="Link2_L"/>
+    <origin xyz="0.12 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.094395" upper="2.094395" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link2_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint3_L" type="revolute">
+    <parent link="Link2_L"/><child link="Link3_L"/>
+    <origin xyz="0 0 0.12" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.106686" upper="3.106686" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link3_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint4_L" type="revolute">
+    <parent link="Link3_L"/><child link="Link4_L"/>
+    <origin xyz="0 0 0.12" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.530727" upper="1.047198" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link4_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint5_L" type="revolute">
+    <parent link="Link4_L"/><child link="Link5_L"/>
+    <origin xyz="0 0 0.11" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.106686" upper="3.106686" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link5_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint6_L" type="revolute">
+    <parent link="Link5_L"/><child link="Link6_L"/>
+    <origin xyz="0 -0.11 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.047198" upper="1.047198" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link6_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint7_L" type="revolute">
+    <parent link="Link6_L"/><child link="Link7_L"/>
+    <origin xyz="0 -0.11 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.570796" upper="1.570796" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link7_L">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="tcp_joint_L" type="fixed"><parent link="Link7_L"/><child link="TCP_Link_L"/>
+    <origin xyz="0 -0.05 0" rpy="0 0 0"/></joint>
+  <link name="TCP_Link_L"/>
+  <joint name="right_base_joint" type="fixed"><parent link="dual_arm_mount"/><child link="Base_R"/>
+    <origin xyz="0 -0.15 0.10" rpy="0 0 0"/></joint>
+  <link name="Base_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="2.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint1_R" type="revolute">
+    <parent link="Base_R"/><child link="Link1_R"/>
+    <origin xyz="0 0 0.05" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.106686" upper="3.106686" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link1_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint2_R" type="revolute">
+    <parent link="Link1_R"/><child link="Link2_R"/>
+    <origin xyz="0.12 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.094395" upper="2.094395" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link2_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint3_R" type="revolute">
+    <parent link="Link2_R"/><child link="Link3_R"/>
+    <origin xyz="0 0 0.12" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.106686" upper="3.106686" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link3_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint4_R" type="revolute">
+    <parent link="Link3_R"/><child link="Link4_R"/>
+    <origin xyz="0 0 0.12" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.530727" upper="1.047198" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link4_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint5_R" type="revolute">
+    <parent link="Link4_R"/><child link="Link5_R"/>
+    <origin xyz="0 0 0.11" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.106686" upper="3.106686" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link5_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint6_R" type="revolute">
+    <parent link="Link5_R"/><child link="Link6_R"/>
+    <origin xyz="0 -0.11 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.047198" upper="1.047198" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link6_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="Joint7_R" type="revolute">
+    <parent link="Link6_R"/><child link="Link7_R"/>
+    <origin xyz="0 -0.11 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.570796" upper="1.570796" effort="100" velocity="2"/>
+  </joint>
+  <link name="Link7_R">
+    <inertial><origin xyz="0 0 0" rpy="0 0 0"/><mass value="1.0"/>
+      <inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+  <joint name="tcp_joint_R" type="fixed"><parent link="Link7_R"/><child link="TCP_Link_R"/>
+    <origin xyz="0 -0.05 0" rpy="0 0 0"/></joint>
+  <link name="TCP_Link_R"/>
+</robot>

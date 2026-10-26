@@ -1,0 +1,89 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local runtime data (calibrations, recordings) — never publish
+.local/
+episodes/
+recordings/
+episode_*/
+*.mcal
+MUJOCO_LOG.TXT
+
+# Fill this machine-local file from the adjacent template.
+config/pico_input.yaml
+
+# Vendor SDK drop-ins (see assets/README.md and README.md)
+vendor/
+
+# The dual-arm CAD and the Wuji hand description ARE shipped in this
+# repository (see assets/README.md for their provenance and license terms).
+# Everything else under assets/ stays ignored.
+assets/*
+!assets/README.md
+!assets/marvin_dual_arm/
+!assets/wuji-description/
+# Never commit vendor binaries even if dropped under assets/.
+*.so

@@ -1,0 +1,44 @@
+# PICO tracker configuration for mujoco-marvin.
+#
+# Full Body alternative (mujoco-marvin pico): NO serial numbers
+# are needed here. The official Full Body setup (headset + left/right ankle
+# trackers + both controllers) streams a 24-node skeleton through the PXREA
+# SDK; there is nothing to fill in below.
+#
+# OBJECT PATH — (mujoco-marvin sim / calibrate): copy this file to
+# pico_input.yaml next to it and replace the tracker serial numbers with the
+# full SN strings printed in the XRoboToolkit Status dialog. Each SN must be
+# unique; an empty value or a duplicate makes the teleop refuse to start with
+# a clear error.
+#
+# Two Object layouts are supported:
+#
+#   LEGACY (4 roles): wrist + upper-arm tracker per side. The upper-arm
+#   tracker is the elbow-direction hint.
+#       tracker_sn_left_wrist / tracker_sn_right_wrist
+#       tracker_sn_left_arm   / tracker_sn_right_arm
+#
+#   REDUNDANT FOREARM (4 roles, occlusion-tolerant): primary + aux tracker
+#   strapped ~180° apart on each forearm. When wrist roll occludes one
+#   tracker, the other stays visible and the wrist pose is synthesized
+#   through their measured relative transform; the elbow hint is
+#   extrapolated from the forearm axis (--forearm-length overrides the
+#   measured spacing + 0.10 m default).
+#       tracker_sn_left_wrist + tracker_sn_left_wrist_aux
+#       tracker_sn_right_wrist + tracker_sn_right_wrist_aux
+#
+# --demo substitutes synthetic serial numbers automatically, so the template
+# works out of the box for the offline demo.
+
+pico_input_node:
+  ros__parameters:
+    # ==================== Tracker serial numbers ====================
+    # Only used by the Object-mode path (mujoco-marvin sim). The 5-point
+    # Full Body path (mujoco-marvin pico) ignores these values.
+    tracker_sn_left_wrist:  "YOUR_LEFT_WRIST_TRACKER_SN"
+    tracker_sn_right_wrist: "YOUR_RIGHT_WRIST_TRACKER_SN"
+    tracker_sn_left_arm:    "YOUR_LEFT_FOREARM_TRACKER_SN"
+    tracker_sn_right_arm:   "YOUR_RIGHT_FOREARM_TRACKER_SN"
+    # Redundant forearm layout (replaces the *_arm roles when present):
+    # tracker_sn_left_wrist_aux:  "YOUR_LEFT_WRIST_AUX_TRACKER_SN"
+    # tracker_sn_right_wrist_aux: "YOUR_RIGHT_WRIST_AUX_TRACKER_SN"

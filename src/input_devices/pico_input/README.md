@@ -70,7 +70,7 @@ The wrist tracker determines *where* and *how* the hand points. The upper-arm tr
 
 1. Robot reaches `init_joints` (configured in `tianji_robot.yaml`).
 2. User stands facing the robot, puts on PICO, and assumes a roughly similar pose.
-3. After `auto_init_delay` seconds (default 5; set `0` to require manual trigger), the node snapshots: HMD pose, wrist tracker poses, upper-arm tracker positions.
+3. Once all four configured tracker SNs have valid poses for `auto_init_delay` seconds (default 5; set `0` to require manual trigger), the node snapshots wrist and upper-arm tracker poses. The HMD pose is optional and only used for visualization.
 4. From that frame on, every PICO update produces a delta-driven target.
 
 ---
@@ -114,7 +114,10 @@ PICO headset and PC must be on the same LAN (5 GHz WiFi strongly recommended).
 ```bash
 hostname -I                  # note the PC IP, e.g. 192.168.1.100
 # On the PICO: open XRoboToolkit, enter the PC IP, tap Connect.
+# Under PICO Motion Tracker select Object, then enable Send.
 ```
+
+For USB, use `adb reverse tcp:63901 tcp:63901` and PC Service host `127.0.0.1` on the headset. Select **Object** in the `None / Full-body / Object` dropdown; its status is `Start MotionTracking`. **Full-body** sends `Body` skeleton data, while this node needs the `Motion` stream with tracker serial numbers. `Start BodyTracking 0` reports a successful API return, not the number of trackers.
 
 ### Tracker serial numbers
 
@@ -223,16 +226,22 @@ Rotation uses the axis-angle method: rotate the axis vector by the matrix above,
 Tianji joint angles (degrees) configured in `tianji_robot.yaml`:
 
 ```python
-INIT_JOINTS_LEFT  = [ 55.0, -65.0, -70.0, -60.0,  60.0, 0.0, 0.0]
-INIT_JOINTS_RIGHT = [-55.0, -65.0,  70.0, -60.0, -60.0, 0.0, 0.0]
+INIT_JOINTS_LEFT  = [-94.16, 70.01, 106.42, -97.91, -20.45, 5.88, 18.17]
+INIT_JOINTS_RIGHT = [ 94.16, 70.01,-106.42, -97.91,  20.45, 5.88,-18.17]
 ```
 
 ### End-effector (wrist) pose
 
 | Arm | Position `[x, y, z]` (m) | Orientation `[qx, qy, qz, qw]` |
 |---|---|---|
-| Left | `[0.5733, 0.2237, 0.2762]` | `[0.0067, 0.7270, 0.0111, 0.6865]` |
-| Right | `[0.5733, −0.2237, 0.2762]` | `[−0.0067, 0.7270, −0.0111, 0.6865]` |
+| Left | `[0.432291, 0.254090, 0.175880]` | `[-0.499990, 0.499992, -0.500008, 0.500010]` |
+| Right | `[0.432291, −0.254090, 0.175880]` | `[0.499990, 0.499992, 0.500008, 0.500010]` |
+
+These cached poses are for this legacy ROS/vendor-IK path. The unified
+`tools/pico_uv.sh sim / arms / both` entry points read the same initial joint
+angles but derive their reference poses from the current dual-arm URDF.
+Their [home-pose study](../../../docs/teleop-home-pose.md) keeps hand mounts
+fixed and compares workspace and joint-limit margin.
 
 ### Upper-arm tracker reference (chest frame)
 
@@ -269,9 +278,15 @@ ss -tlnp | grep 60061                                    # is the local socket u
 ping <PICO_IP>                                           # PICO IP shown in the XRoboToolkit app
 LD_LIBRARY_PATH=$HOME/.local/lib /usr/bin/python3 -c "
 import xrobotoolkit_sdk as xrt
+import time
 xrt.init()
-print('trackers:', xrt.num_motion_data_available())
-print('hmd:', xrt.get_headset_pose())
+try:
+    time.sleep(2)  # SDK frames arrive asynchronously.
+    print('trackers:', xrt.num_motion_data_available())
+    print('SNs:', xrt.get_motion_tracker_serial_numbers())
+    print('hmd:', xrt.get_headset_pose())
+finally:
+    xrt.close()
 "
 ```
 
@@ -291,6 +306,8 @@ ros2 run tf2_tools view_frames && evince frames.pdf
 | `No module named 'xrobotoolkit_sdk'` | Pybind SDK not installed on the host | Run `./install_sdk.sh` |
 | `cannot find -lPXREARobotSDK` | C++ shared lib missing | Re-run `./install_sdk.sh` (it copies `libPXREARobotSDK.so` into `~/.local/lib`) |
 | `Found zero norm quaternions` | PICO not yet sending data | Confirm the PICO App shows "Connected"; check `num_motion_data_available()` > 0 |
+| `Start BodyTracking 0`, but no Motion Trackers | Full-body mode sends a different stream | Select **Object**, complete the system mode/calibration prompt, enable **Send** |
+| `Waiting for valid Motion Tracker data` | Missing, invalid, or unconfigured tracker SNs | Check Object mode, Send, calibration, and the received SNs against all four `tracker_sn_*` values; initialization waits until all four are valid |
 | `/opt/apps/roboticsservice/runService.sh: No such file` | PC-Service `.deb` not installed | `sudo dpkg -i docker/prebuilt/XRoboToolkit_PC_Service_*.deb` |
 | `libManusSDK_Integrated.so: file format not recognized` | Git LFS files weren't fetched | `git lfs install && git lfs pull` then rebuild |
 | No TF data | PICO not connected, or tracker serials in YAML don't match the physical devices | Check XRoboToolkit App; re-check `tracker_serial_*` in `config/pico_input.yaml` |

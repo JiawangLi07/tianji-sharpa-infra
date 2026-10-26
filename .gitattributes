@@ -2,6 +2,13 @@
 *.so.* filter=lfs diff=lfs merge=lfs -text
 *.a filter=lfs diff=lfs merge=lfs -text
 
+# CAD exports are opaque assets; preserve their bytes and avoid enormous
+# line diffs for STEP files. Keep imported model formatting unchanged.
+*.step binary
+*.STEP binary
+Marvin/** -whitespace
+MuJoCo-Marvin/assets/** -whitespace
+
 # Extension-less Linux ELF binaries vendored with XRoboToolkit PC-Service:
 # ConsoleDemo / RobotDataRecorder / RobotDemoQt are large debug-symbol-laden
 # pre-built tools shipped alongside the daemon. Track them in LFS so the

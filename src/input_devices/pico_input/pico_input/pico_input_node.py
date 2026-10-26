@@ -355,15 +355,16 @@ class PicoInputNode(Node):
             response.message = 'Data source not available'
             return response
 
-        # Get headset data from data source
+        # HMD data is optional: it is used only for the head visualization.
         headset_data = self.data_source.get_headset_pose()
-        if headset_data is None or not headset_data.is_valid:
-            response.success = False
-            response.message = 'HMD data not available'
-            return response
-
         # Get tracker data from data source
         tracker_data_list = self.data_source.get_tracker_data()
+
+        missing = self._missing_tracker_roles(tracker_data_list)
+        if missing:
+            response.success = False
+            response.message = self._tracker_wait_message(tracker_data_list, missing)
+            return response
 
         self._do_init(headset_data, tracker_data_list)
         response.success = True
@@ -424,9 +425,34 @@ class PicoInputNode(Node):
         self.static_tf_broadcaster.sendTransform(transforms)
         self.get_logger().info('Static TF published: world -> world_left, world_right')
 
-    def _do_init(self, headset_data: HeadsetData, tracker_data_list: list):
+    def _missing_tracker_roles(self, tracker_data_list: list) -> list:
+        valid_roles = {
+            self.sn_to_role.get(tracker.serial_number)
+            for tracker in tracker_data_list if tracker.is_valid
+        }
+        return sorted(set(self.sn_to_role.values()) - valid_roles)
+
+    def _tracker_wait_message(self, tracker_data_list: list, missing: list) -> str:
+        serials = [tracker.serial_number for tracker in tracker_data_list]
+        return (
+            f'Waiting for valid Motion Tracker data; missing roles: {missing}; '
+            f'received SNs: {serials}. '
+            'Check PC Service is running and WORKING in XRoboToolkit, select '
+            'Object / Motion Tracking (independent trackers, not Full body), enable Send, '
+            'and check tracker calibration and tracker_sn_* in pico_input.yaml.'
+        )
+
+    def _do_init(self, headset_data: Optional[HeadsetData], tracker_data_list: list):
         """Execute initialization: collect tracker poses, delegate to incremental controller"""
-        hmd_pose_array = headset_data.to_pose_array()
+        # Never commit an empty/partial reference pose: late trackers would
+        # otherwise be ignored forever by compute_target_pose().
+        missing = self._missing_tracker_roles(tracker_data_list)
+        if missing:
+            raise ValueError(self._tracker_wait_message(tracker_data_list, missing))
+        hmd_pose_array = (
+            headset_data.to_pose_array()
+            if headset_data is not None and headset_data.is_valid else None
+        )
 
         num_trackers = len(tracker_data_list)
 
@@ -510,11 +536,14 @@ class PicoInputNode(Node):
         now = self.get_clock().now()
 
         try:
-            # Get headset data from data source
+            # Trackers drive arm control; the optional HMD only drives a TF.
             headset_data = self.data_source.get_headset_pose()
-
-            if headset_data is None or not headset_data.is_valid:
-                self._handle_no_data(now)
+            tracker_data_list = self.data_source.get_tracker_data()
+            missing = self._missing_tracker_roles(tracker_data_list)
+            if missing:
+                if not self.controller.initialized:
+                    self.init_start_time = None
+                self._handle_no_data(now, tracker_data_list, missing)
                 return
 
             # Device connected, clear waiting state
@@ -522,9 +551,6 @@ class PicoInputNode(Node):
                 self._waiting_for_device = False
                 self._no_data_count = 0
                 self.get_logger().info('Data source ready, receiving data...')
-
-            # Get tracker data from data source
-            tracker_data_list = self.data_source.get_tracker_data()
 
             # Auto-initialization logic
             if not self.controller.initialized and self.auto_init_delay > 0:
@@ -542,8 +568,9 @@ class PicoInputNode(Node):
                 return
 
             # Convert HMD to world coordinate system and publish TF (visualization only)
-            hmd_pose_array = headset_data.to_pose_array()
-            head_T = self.controller.compute_hmd_world_pose(hmd_pose_array)
+            head_T = None
+            if headset_data is not None and headset_data.is_valid:
+                head_T = self.controller.compute_hmd_world_pose(headset_data.to_pose_array())
             if head_T is not None:
                 pos = head_T[:3, 3]
                 quat = R.from_matrix(head_T[:3, :3]).as_quat()
@@ -563,22 +590,14 @@ class PicoInputNode(Node):
         except Exception as e:
             self._handle_error(now, str(e))
 
-    def _handle_no_data(self, now):
-        """Handle no-data situation (PICO not connected)"""
+    def _handle_no_data(self, now, tracker_data_list, missing):
+        """Report missing tracking data at startup and after a stream drops."""
         self._no_data_count += 1
-
-        # Only output hints periodically while waiting for device
-        if self._waiting_for_device:
-            current_time = now.nanoseconds / 1e9
-            if self._last_warn_time is None or (current_time - self._last_warn_time) >= self._warn_interval:
-                self._last_warn_time = current_time
-                self.get_logger().warning(
-                    f'Waiting for PICO device connection... (waited {self._no_data_count} frames)\n'
-                    '  Please ensure:\n'
-                    '  1. PICO headset is powered on and running XRoboToolkit App\n'
-                    '  2. PICO and PC are on the same WiFi network\n'
-                    '  3. App is connected to PC IP address'
-                )
+        self._waiting_for_device = True
+        current_time = now.nanoseconds / 1e9
+        if self._last_warn_time is None or (current_time - self._last_warn_time) >= self._warn_interval:
+            self._last_warn_time = current_time
+            self.get_logger().warning(self._tracker_wait_message(tracker_data_list, missing))
 
     def _handle_error(self, now, error_msg: str):
         """Handle errors (with throttling)"""
@@ -879,15 +898,11 @@ class PicoInputNode(Node):
         self.get_logger().info('-' * 70)
 
         if self.data_source_type == 'live':
-            self.get_logger().info('Live mode - PICO SDK connection config:')
-            self.get_logger().info(f'  PC IP address: {local_ip}')
-            self.get_logger().info(f'  Port: {self.pc_service_port}')
-            self.get_logger().info('')
-            self.get_logger().info('  In PICO headset, open XRoboToolkit App and enter:')
-            self.get_logger().info(f'    Server address: {local_ip}')
-            self.get_logger().info(f'    Port: {self.pc_service_port}')
-            self.get_logger().info('')
-            self.get_logger().info('  Make sure PICO and PC are on the same WiFi network!')
+            self.get_logger().info('Live mode - start XRoboToolkit PC Service on this PC.')
+            self.get_logger().info('  USB: adb reverse tcp:63901 tcp:63901; headset PC Service host: 127.0.0.1')
+            self.get_logger().info(f'  WiFi: headset PC Service host: {local_ip}, port: 63901')
+            self.get_logger().info('  Select Object / Motion Tracking (independent trackers) and enable Send.')
+            self.get_logger().info('  Initialization waits for all four configured tracker SNs with valid poses.')
         elif self.data_source_type == 'recorded':
             file_path = self.get_parameter('recorded_file_path').value
             speed = self.get_parameter('playback_speed').value

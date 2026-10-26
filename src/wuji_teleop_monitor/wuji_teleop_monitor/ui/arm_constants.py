@@ -5,9 +5,12 @@ Source: Tianji SDK documentation
 https://github.com/cynthia-you/TJ_FX_ROBOT_CONTRL_SDK/blob/master/README.md
 """
 
-# Init joints reference (from tianji_chest.yaml / tianji_world.yaml)
-INIT_LEFT = [55.0, -65.0, -70.0, -60.0, 60.0, 0.0, 0.0]
-INIT_RIGHT = [-55.0, -65.0, 70.0, -60.0, -60.0, 0.0, 0.0]
+# Same shared config as the unified simulated and hardware backends.
+from tianji_world_output.config_loader import get_config
+
+_home_joints = get_config().init_joints
+INIT_LEFT = _home_joints['left'].tolist()
+INIT_RIGHT = _home_joints['right'].tolist()
 
 # State codes (SDK cur_state, sub_data["states"][i]["cur_state"]).
 #   0-3: terminal | 100: error terminal

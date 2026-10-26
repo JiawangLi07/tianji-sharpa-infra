@@ -13,6 +13,7 @@
   <depend>wuji_teleop_bringup</depend>
   <depend>wujihand_output</depend>
   <exec_depend>tianji_output</exec_depend>
+  <exec_depend>tianji_world_output</exec_depend>
   <exec_depend>python3-ruamel.yaml</exec_depend>
 
   <test_depend>ament_copyright</test_depend>

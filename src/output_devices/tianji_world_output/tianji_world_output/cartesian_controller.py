@@ -102,8 +102,8 @@ class CartesianController:
         self.dgr = list(self._cfg.dgr)
 
         # IK seed: last successful joint angles, updated each frame to ensure configuration continuity
-        default_left = list(self._cfg.init_joints.get('left', [55.0, -65.0, -70.0, -60.0, 60.0, 0.0, 0.0]))
-        default_right = list(self._cfg.init_joints.get('right', [-55.0, -65.0, 70.0, -60.0, -60.0, 0.0, 0.0]))
+        default_left = list(self._cfg.init_joints['left'])
+        default_right = list(self._cfg.init_joints['right'])
         self._last_valid_left_joints = default_left
         self._last_valid_right_joints = default_right
 
@@ -247,8 +247,8 @@ class CartesianController:
             bool: Whether successful
         """
         # Default initial joint angles — loaded uniformly from tianji_robot.yaml
-        DEFAULT_INIT_LEFT = list(self._cfg.init_joints.get('left', [55.0, -65.0, -70.0, -60.0, 60.0, 0.0, 0.0]))
-        DEFAULT_INIT_RIGHT = list(self._cfg.init_joints.get('right', [-55.0, -65.0, 70.0, -60.0, -60.0, 0.0, 0.0]))
+        DEFAULT_INIT_LEFT = list(self._cfg.init_joints['left'])
+        DEFAULT_INIT_RIGHT = list(self._cfg.init_joints['right'])
 
         INIT_JOINTS_LEFT = init_joints_left if init_joints_left is not None else DEFAULT_INIT_LEFT
         INIT_JOINTS_RIGHT = init_joints_right if init_joints_right is not None else DEFAULT_INIT_RIGHT
